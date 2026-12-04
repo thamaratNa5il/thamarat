@@ -898,8 +898,19 @@ var PIXEL=(($('meta[name="fb-pixel"]')||{}).content||'').trim();
 if(/^\d{6,20}$/.test(PIXEL)){
   !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
   fbq('set','autoConfig',false,PIXEL); // نوقف الأحداث التلقائية من ميتا (كانت بتحسب ضغطة زراير المتابعة Lead)
-  fbq('init',PIXEL);fbq('track','PageView');
+  fbq('init',PIXEL,amData(reg));fbq('track','PageView');
 }
+/* المطابقة المتقدمة اليدوية: بنبعت لميتا بيانات العميل (الرقم والاسم والدولة)، والبيكسل بيشفّرها SHA-256 قبل ما تخرج من المتصفح */
+function amData(r){
+  if(!r||!r.phone)return {};
+  var nm=String(r.name||'').trim().toLowerCase().replace(/[.,'"()\-_]/g,' ').split(/\s+/).filter(Boolean);
+  var d={ph:String(r.phone).replace(/\D/g,''),external_id:sid};
+  if(nm[0])d.fn=nm[0];
+  if(nm.length>1)d.ln=nm[nm.length-1];
+  if(r.iso&&/^[A-Z]{2}$/.test(r.iso))d.country=r.iso.toLowerCase();
+  return d;
+}
+function setMatch(r){try{if(window.fbq&&/^\d{6,20}$/.test(PIXEL))fbq('init',PIXEL,amData(r))}catch(e){}}
 function track(ev,data){try{if(window.fbq)fbq('track',ev,data||{})}catch(e){}}
 /* Lead يتبعت مرة واحدة بس لكل تسجيل (الفورم الرئيسي)، وزراير المتابعة بعد كده تبعت FollowUpRequest */
 var BTN={contract:'استفسر عن المساحات ونظم التعاقد',details:'عايز تفاصيل أكتر',study:'طلب دراسة جدوى'};
@@ -933,7 +944,7 @@ function fullPhone(f){
   if(n.indexOf(c[1])===0&&c[4].indexOf(n.length)<0&&c[4].indexOf(n.length-c[1].length)>=0)n=n.slice(c[1].length); // كتب الكود مع الرقم
   if(c[4].indexOf(n.length)<0)return {err:'رقم '+c[3]+' لازم يكون '+c[4].join(' أو ')+' أرقام من غير صفر البداية.'};
   if(c[0]==='EG'&&!/^1[0125]/.test(n))return {err:'رقم الموبايل المصري لازم يبدأ بـ 10 أو 11 أو 12 أو 15.'};
-  return {phone:'+'+c[1]+n, country:c[3]};
+  return {phone:'+'+c[1]+n, country:c[3], iso:c[0]};
 }
 
 function feedback(wish,budget,country){
@@ -957,8 +968,8 @@ function submit(f,id){
   send({name:name,phone:p.phone,budget:budget,wish:wish,note:feedback(wish,budget,p.country),session:sid,utm:UTM,website:''})
     .then(function(r){
       if(r&&r.ok){
-        reg={name:name,phone:p.phone,sent:[wish]};store.set('thm_lp_reg',reg);
-        trackLead(p.phone,wish);trackFollowUp(wish);
+        reg={name:name,phone:p.phone,iso:p.iso,sent:[wish]};store.set('thm_lp_reg',reg);
+        setMatch(reg);trackLead(p.phone,wish);trackFollowUp(wish);
         renderAll();
       }else{
         btn.disabled=false;btn.textContent='اطلب التفاصيل';
