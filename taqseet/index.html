@@ -85,12 +85,14 @@ main{padding-block:44px 70px}
 .reveal.in{opacity:1;transform:none}
 
 /* kinds */
-.kinds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.kinds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+@media(max-width:900px){.kinds{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:640px){.kinds{grid-template-columns:minmax(0,1fr)}}
 .kind{position:relative;overflow:hidden;text-align:start;border-radius:24px;padding:26px;min-height:190px;color:var(--cream);
   display:flex;flex-direction:column;justify-content:space-between;box-shadow:var(--sh);
   transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s}
 .kind[data-k=majdool]{background:radial-gradient(400px 200px at 0% 0%,rgba(227,178,60,.35),transparent 70%),linear-gradient(135deg,#3b1f0f,#6b3a1e 60%,#8a5226)}
+.kind[data-k=siwi]{background:radial-gradient(400px 200px at 0% 0%,rgba(163,207,42,.35),transparent 70%),linear-gradient(135deg,#1f3a0e,#3f6414 60%,#6b8a1c)}
 .kind[data-k=barhi]{background:radial-gradient(400px 200px at 0% 0%,rgba(246,215,126,.45),transparent 70%),linear-gradient(135deg,#4d3a07,#a37612 60%,#d9a521)}
 .kind:hover{transform:translateY(-6px) rotate(-.4deg);box-shadow:var(--sh2)}
 .kind::before{content:"";position:absolute;top:0;bottom:0;width:60%;inset-inline-start:-80%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.25),transparent);transform:skewX(-18deg);transition:inset-inline-start .8s ease}
@@ -266,7 +268,7 @@ footer a{color:var(--gold2);text-decoration:none}
     <div class="plans" id="plans">
       <div class="empty" style="grid-column:1/-1">
         <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#79A508" stroke-width="2" stroke-linecap="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
-        اختار المجدول أو البرحي من فوق
+        اختار المجدول أو البرحي أو السيوي من فوق
       </div>
     </div>
   </section>
@@ -315,11 +317,12 @@ footer a{color:var(--gold2);text-decoration:none}
 <script>
 {
 const D={
- majdool:{n:'المجدول',s:'تمر فاخر — 57 نخلة للفدان',dc:'#6b3a1e',p:[
-  {m:6,t:720000,d:216000},{m:12,t:760000,d:220000},{m:18,t:800000,d:242000},{m:24,t:830000,d:254000}]},
- barhi:{n:'البرحي',s:'تمر رطب ذهبي',dc:'#e3b23c',p:[
-  {m:6,t:670000,d:202000},{m:12,t:700000,d:208000},{m:18,t:740000,d:218000},{m:24,t:770000,d:230000}]}
+ majdool:{n:'المجدول',s:'تمر فاخر — 57 نخلة للفدان',dc:'#6b3a1e',p:[{m:6,t:720000},{m:12,t:750000},{m:18,t:775000},{m:24,t:800000}]},
+ barhi:{n:'البرحي',s:'تمر رطب ذهبي',dc:'#e3b23c',p:[{m:6,t:670000},{m:12,t:700000},{m:18,t:740000},{m:24,t:770000}]},
+ siwi:{n:'السيوي',s:'تمر نصف جاف',dc:'#b5652b',p:[{m:6,t:420000},{m:12,t:450000},{m:18,t:480000}]}
 };
+/* المقدم 50% دايمًا؛ القسط مقرّب لأقرب 50 ج والفرق بيتظبط في آخر قسط */
+const S=(p,q)=>{const tot=p.t*q,dp=tot/2,rest=tot-dp,inst=Math.round(rest/p.m/50)*50,last=rest-(p.m-1)*inst;return{tot,dp,inst,last}};
 const L={6:'6 شهور',12:'سنة',18:'18 شهر',24:'سنتين'};
 const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const f=n=>Math.round(n).toLocaleString('en-US');
@@ -351,24 +354,25 @@ const fruit=c=>`<svg class="art" viewBox="0 0 160 160" aria-hidden="true"><path 
 const chk='<span class="chk"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span>';
 
 function kinds(){
- $('kinds').innerHTML=Object.entries(D).map(([k,v])=>{const lo=Math.min(...v.p.map(p=>(p.t-p.d)/p.m));return `<button type="button" class="kind" data-k="${k}" aria-pressed="${K===k}">${chk}${fruit(v.dc)}<div><h3>${v.n}</h3><p>${v.s}</p></div><div class="from">أقساط تبدأ من <strong class="num">${f(lo*Q)}</strong> ج / شهر</div></button>`}).join('');
+ $('kinds').innerHTML=Object.entries(D).map(([k,v])=>{const lo=Math.min(...v.p.map(p=>S(p,Q).inst));return `<button type="button" class="kind" data-k="${k}" aria-pressed="${K===k}">${chk}${fruit(v.dc)}<div><h3>${v.n}</h3><p>${v.s}</p></div><div class="from">أقساط تبدأ من <strong class="num">${f(lo)}</strong> ج / شهر</div></button>`}).join('');
  $('kinds').classList.toggle('picked',!!K);
 }
 
 function plans(animate){
  if(!K)return;
  $('h2').textContent=`أسعار فدان ${D[K].n} — اضغط على المدة علشان تشوف التفاصيل`;
- const ps=D[K].p,minMo=Math.min(...ps.map(p=>(p.t-p.d)/p.m));
+ const ps=D[K].p,minMo=Math.min(...ps.map(p=>S(p,1).inst));
+ $('plans').style.gridTemplateColumns=innerWidth>900?`repeat(${ps.length},minmax(0,1fr))`:'';
  $('plans').innerHTML=ps.map((p,i)=>{
-  const mo=(p.t-p.d)/p.m,pct=Math.round(p.d/p.t*100),C=2*Math.PI*26;
+  const x=S(p,Q),mo=S(p,1).inst,C=2*Math.PI*26;
   const badge=i===0?'<span class="badge">أقل سعر</span>':mo===minMo?'<span class="badge">أقل قسط</span>':'<span></span>';
   return `<button type="button" class="plan" data-i="${i}" aria-pressed="${P===i}" style="animation-delay:${animate?i*90:0}ms${animate?'':';animation-duration:0s'}">
    <div class="top"><div><h3>${L[p.m]}</h3>${badge}</div>
-    <div class="ring" title="المقدم ${pct}% من السعر"><svg viewBox="0 0 62 62"><circle class="bg" cx="31" cy="31" r="26"/><circle class="fg" cx="31" cy="31" r="26" stroke-dasharray="${C}" stroke-dashoffset="${C}" data-o="${C*(1-p.m/24)}"/></svg><b><span class="num">${p.m}</span><small>شهر</small></b></div></div>
+    <div class="ring" title="${p.m} شهر"><svg viewBox="0 0 62 62"><circle class="bg" cx="31" cy="31" r="26"/><circle class="fg" cx="31" cy="31" r="26" stroke-dasharray="${C}" stroke-dashoffset="${C}" data-o="${C*(1-p.m/24)}"/></svg><b><span class="num">${p.m}</span><small>شهر</small></b></div></div>
    <div class="lbl">القسط الشهري</div>
-   <div class="mo"><span class="num">${f(mo*Q)}</span> <small>ج</small></div>
-   <div class="row"><span>المقدم</span><b class="num">${f(p.d*Q)}</b></div>
-   <div class="row"><span>إجمالي السعر</span><b class="num">${f(p.t*Q)}</b></div>
+   <div class="mo"><span class="num">${f(x.inst)}</span> <small>ج</small></div>
+   <div class="row"><span>المقدم</span><b class="num">${f(x.dp)}</b></div>
+   <div class="row"><span>إجمالي السعر</span><b class="num">${f(x.tot)}</b></div>
    <div class="go">${P===i?'العرض ظاهر تحت':'شوف التفاصيل'} <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></div>
   </button>`}).join('');
  requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('.ring .fg').forEach(c=>c.style.strokeDashoffset=c.dataset.o)));
@@ -383,7 +387,7 @@ function stepper(){
 function show(animate){
  stepper();
  if(!K||P===null){$('s3').hidden=true;return}
- const p=D[K].p[P],tot=p.t*Q,dp=p.d*Q,mo=(p.t-p.d)/p.m*Q;
+ const p=D[K].p[P],x=S(p,Q),tot=x.tot,dp=x.dp,mo=x.inst;
  $('s3').hidden=false;
  $('sumT').innerHTML=`${D[K].n} — تقسيط على ${L[p.m]} <span class="badge">${Q} فدان</span>`;
  if(animate||!$('tiles').children.length){
@@ -399,10 +403,10 @@ function show(animate){
  let rem=tot-dp,paid=dp;
  const row=(i,label,date,amt)=>{const pr=paid/tot;return `<tr class="${i===0?'dp':''}" style="animation-delay:${animate?Math.min(i*35,700):0}ms${animate?'':';animation-duration:0s'}"><td><span class="n num">${i===0?'★':i}</span>${label}</td><td>${fmt(date)}</td><td class="num"><b>${f(amt)}</b></td><td><div class="prog"><i style="--p:${pr.toFixed(4)}"></i><small class="num">${Math.round(pr*100)}%</small></div></td><td class="num">${f(Math.max(rem,0))}</td></tr>`};
  const r=[row(0,'المقدم',st,dp)];
- for(let i=1;i<=p.m;i++){rem-=mo;paid+=mo;r.push(row(i,'القسط '+i,addM(st,i),mo))}
+ for(let i=1;i<=p.m;i++){const a=i===p.m?x.last:mo;rem-=a;paid+=a;r.push(row(i,'القسط '+i,addM(st,i),a))}
  $('rows').innerHTML=r.join('');
  count($('tot'),tot);
- const msg=`أهلاً، أنا مهتم بعرض التقسيط ده:\nالصنف: ${D[K].n} | عدد الأفدنة: ${Q}\nمدة التقسيط: ${L[p.m]}\nإجمالي السعر: ${f(tot)} ج\nالمقدم: ${f(dp)} ج\nالقسط الشهري: ${f(mo)} ج × ${p.m} شهر`;
+ const msg=`أهلاً، أنا مهتم بعرض التقسيط ده:\nالصنف: ${D[K].n} | عدد الأفدنة: ${Q}\nمدة التقسيط: ${L[p.m]}\nإجمالي السعر: ${f(tot)} ج\nالمقدم: ${f(dp)} ج\nالقسط الشهري: ${f(mo)} ج × ${p.m} شهر${x.last!==mo?` (الأخير ${f(x.last)} ج)`:''}`;
  $('wa').href='https://wa.me/201044002224?text='+encodeURIComponent(msg);
 }
 
@@ -416,9 +420,9 @@ $('minus').onclick=()=>{if(Q>1)setQ(Q-1)};
 $('plus').onclick=()=>{if(Q<100)setQ(Q+1)};
 $('start').addEventListener('change',()=>show(true));
 $('copy').addEventListener('click',async()=>{
- const p=D[K].p[P],mo=(p.t-p.d)/p.m*Q,st=startDate();
- let s=`عرض تقسيط — ثمرات\nالصنف: ${D[K].n} | عدد الأفدنة: ${Q}\nمدة التقسيط: ${L[p.m]}\nإجمالي السعر: ${f(p.t*Q)} ج\nالمقدم: ${f(p.d*Q)} ج (${fmt(st)})\nالقسط الشهري: ${f(mo)} ج × ${p.m} شهر\n\nجدول الأقساط:\n`;
- for(let i=1;i<=p.m;i++)s+=`${i}) ${fmt(addM(st,i))} — ${f(mo)} ج\n`;
+ const p=D[K].p[P],x=S(p,Q),mo=x.inst,st=startDate();
+ let s=`عرض تقسيط — ثمرات\nالصنف: ${D[K].n} | عدد الأفدنة: ${Q}\nمدة التقسيط: ${L[p.m]}\nإجمالي السعر: ${f(x.tot)} ج\nالمقدم: ${f(x.dp)} ج (${fmt(st)})\nالقسط الشهري: ${f(mo)} ج × ${p.m} شهر${x.last!==mo?` (الأخير ${f(x.last)} ج)`:''}\n\nجدول الأقساط:\n`;
+ for(let i=1;i<=p.m;i++)s+=`${i}) ${fmt(addM(st,i))} — ${f(i===p.m?x.last:mo)} ج\n`;
  s+='\nواتساب: 01044002224\nwww.thamaratmisr.com';
  try{await navigator.clipboard.writeText(s);toast('اتنسخ العرض ✓')}catch(_){toast('النسخ مش متاح على المتصفح ده')}
 });
