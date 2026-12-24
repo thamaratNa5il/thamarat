@@ -884,7 +884,14 @@ if(!sid){sid=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.rand
 var reg=store.get('thm_lp_reg'); // {name, phone, sent:[...]}
 var q=new URLSearchParams(location.search), UTM={};
 ['utm_source','utm_medium','utm_campaign','utm_content','utm_term','fbclid'].forEach(function(k){var v=q.get(k);if(v)UTM[k]=v.slice(0,200)});
-if(Object.keys(UTM).length)store.set('thm_lp_utm',UTM);else UTM=store.get('thm_lp_utm')||{};
+/* c = رقم الحملة ثابت في لينك الإعلان نفسه: زرار «عرض التفاصيل» في بوست الإعلان بيفتح الصفحة من غير معلمات UTM */
+var CID=q.get('c')||'';
+if(!UTM.utm_campaign&&/^\d{6,30}$/.test(CID)){UTM.utm_campaign=CID;if(!UTM.utm_source)UTM.utm_source='facebook'}
+/* زيارة تانية من فيسبوك من غير بيانات حملة (fbclid بس) ما تمسحش الحملة المحفوظة من الزيارة الأولى */
+var OLD=store.get('thm_lp_utm')||{}, onlyClick=Object.keys(UTM).every(function(k){return k==='fbclid'});
+if(onlyClick&&OLD.utm_campaign)UTM=OLD;
+else if(Object.keys(UTM).length)store.set('thm_lp_utm',UTM);
+else UTM=OLD;
 
 var LIVE=/(^|\.)thamaratmisr\.com$/.test(location.hostname)||/\.workers\.dev$/.test(location.hostname)||location.hostname==='localhost';
 function send(payload){
